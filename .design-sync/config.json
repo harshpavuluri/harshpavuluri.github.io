@@ -1,0 +1,38 @@
+{
+  "projectId": "70cbdf92-fa06-41d6-819c-5575d60df86b",
+  "pkg": "temp-vite",
+  "globalName": "HPPortfolio",
+  "shape": "package",
+  "entry": "./src/design-system.js",
+  "srcDir": "src",
+  "cssEntry": "src/design-system.css",
+  "runtimeFontPrefixes": ["Inter"],
+  "extraEntries": ["react-router-dom"],
+  "provider": {
+    "component": "ThemeProvider",
+    "inner": {
+      "component": "MemoryRouter"
+    }
+  },
+  "componentSrcMap": {
+    "ScrollReveal": "src/components/ScrollReveal.jsx",
+    "SectionDivider": "src/components/SectionDivider.jsx",
+    "KnowledgeGraph": "src/components/visualizations/KnowledgeGraph.jsx",
+    "ArchitectureDiagram": "src/components/visualizations/ArchitectureDiagram.jsx",
+    "Magnetic": "src/components/Magnetic.jsx",
+    "ReadingProgress": "src/components/ReadingProgress.jsx",
+    "SpotlightCard": "src/components/SpotlightCard.jsx",
+    "AmbientGraph": "src/components/AmbientGraph.jsx",
+    "NodeDivider": "src/components/NodeDivider.jsx",
+    "SiteGraph": "src/components/SiteGraph.jsx",
+    "Navbar": null,
+    "StatusBar": null,
+    "TagNetwork": null,
+    "ParticleBackground": null,
+    "CommandPalette": null,
+    "PostToc": null,
+    "GraphPanel": null,
+    "PageviewTracker": null,
+    "ViewCount": null
+  }
+}
