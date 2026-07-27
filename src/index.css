@@ -12,6 +12,9 @@
   --color-border: #1e1e2e;
   --font-heading: 'Inter', sans-serif;
   --font-body: 'Inter', sans-serif;
+  --font-display: 'Instrument Serif', serif;   /* → utility: font-display */
+  --font-grotesk: 'Archivo', sans-serif;       /* → utility: font-grotesk */
+  --font-mono-ui: 'JetBrains Mono', monospace; /* → utility: font-mono-ui */
 }
 
 html {
@@ -124,11 +127,22 @@ body {
   50% { transform: translateY(-12px); }
 }
 
+/* Home hero marquee — continuous horizontal scroll (see Home.jsx) */
+.hp-marquee {
+  animation: hp-marquee 38s linear infinite;
+}
+
+@keyframes hp-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .status-dot,
   .cursor-blink,
   .ambient-float,
-  .ambient-float-slow {
+  .ambient-float-slow,
+  .hp-marquee {
     animation: none;
   }
 }
