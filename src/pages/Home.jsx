@@ -117,7 +117,7 @@ export default function Home() {
 
             {/* Right column: hero visual (live site graph) */}
             <div className="mt-10 md:mt-0">
-              <div className="border border-border rounded-xl bg-bg-card overflow-hidden min-h-[380px] flex flex-col">
+              <div className="h-[380px]">
                 <GraphPanel />
               </div>
               <div className="mt-2 flex justify-between font-mono-ui text-[11px] tracking-widest uppercase text-text-muted">
