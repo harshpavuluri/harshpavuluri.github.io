@@ -1,0 +1,72 @@
+---
+title: "How much do you really need an LLM to do what you need?"
+date: 2026-08-29
+description: "Most of the enterprise LLM use cases I see are asking the model to be something it structurally isn't — deterministic, temporally aware, or infinitely trustworthy. A look at where that mismatch shows up, and what it costs."
+tags: [agentic-ai, enterprise, llm-evaluation, trust]
+featured: false
+readTime: 8
+---
+
+I've sat in enough of these meetings now to see the shape of the mistake before it happens. Someone describes a use case. The room gets excited. Someone says "let's put an LLM on it." And nobody stops to ask whether the thing they actually need has anything to do with what an LLM is good at.
+
+It's not that the enthusiasm is wrong. It's that "LLM" has become the answer before the question — what kind of problem is this, actually — gets asked. Three versions of this mismatch keep showing up in my work, and I think they're the same mistake wearing different clothes.
+
+---
+
+## Wanting determinism from a thing that isn't deterministic
+
+A lot of enterprise use cases I see are, underneath the pitch deck, asking for the same input to reliably produce the same output. A form gets filled out the same way every time. A classification is either right or it's wrong, and everyone downstream needs it to be consistently one or the other. That's a description of software. It's not a description of an LLM, which will happily give you a slightly different answer to the same prompt on a Tuesday than it did on a Monday, unless you've gone to real effort to stop it.
+
+You can get there — guardrails, structured output schemas, validation layers, retries, temperature pinned to zero, a rules engine sitting on either side of the model catching what it gets wrong. But notice what that list actually is. It's software engineering. Good, unglamorous, specification-and-tests software engineering, the kind that was always going to be required to ship something reliable.
+
+What I keep seeing instead is teams reaching for an LLM specifically to skip that work — because writing the rules engine feels slow and "the model will just figure it out." It will, some of the time, in a way that feels like progress right up until the one time it doesn't, on a case nobody thought to test, in production, in front of a customer. The engineering discipline didn't go away because you added a model. It just got deferred, and deferred discipline comes back due with interest.
+
+If what you actually need is "this input always maps to this output," you don't need an LLM. You need a lookup table, or a rules engine, or at most an LLM wrapped in enough deterministic scaffolding that the model is doing 10% of the job and the engineering is doing the other 90. There's nothing wrong with that ratio. There's something wrong with pretending the ratio is reversed.
+
+---
+
+## Wanting a snapshot from a thing that's better at patterns over time
+
+The second version shows up in a lot of the agentic use cases I see pitched — something that's functionally a Power BI dashboard with extra steps. Ask a question, get an answer synthesized from the current state of the data, on demand. It works. It's also throwing away the one property that would make an agent worth more than a well-built dashboard: memory across time.
+
+An LLM invoked once, cold, against a snapshot of your data is time-blind by construction. It can tell you what's true right now, roughly as well as a query and a chart already do — and a dashboard will do it faster, cheaper, and more reliably than an agent will. If that's genuinely all you need, use the dashboard.
+
+Where I think this gets actually interesting is when you stop asking the model to answer a question and start asking it to watch. An LLM — or more precisely, an LLM-as-judge process with real memory and context management — running continuously in the background over a data stream isn't limited to a point-in-time read. Given weeks, it can notice that one metric consistently moves three days after another one does, or that a category of complaints clusters right before a seasonal pattern an analyst would need a dozen reports open at once to see. That's not a snapshot capability. That's pattern recognition that compounds, and it's the kind of thing that would take a human analyst weeks of accumulated attention to either catch or, more often, entirely miss.
+
+The mismatch is asking a system with no working memory to do the job of a system that's supposed to have been paying attention the whole time. If you want the pattern-recognition version, you have to actually build the memory layer — the model has to be allowed to accumulate context about the specific data it's watching, not get re-invoked from zero on every query. Skip that, and you've built an expensive dashboard that occasionally hallucinates.
+
+---
+
+## Trusting it more the longer you use it
+
+The third one isn't about picking the wrong use case. It's about what happens once you've picked the right one and it's been working.
+
+The pattern I keep noticing in myself and in teams I work with: the longer an LLM's outputs have been fine, the less anyone checks them. Trust climbs with usage, which is exactly backwards for a system that is, by nature, capable of being confidently and fluently wrong in a way that looks identical to being right.
+
+It reminds me of the difference between how you drive in your first month behind the wheel versus ten years in. New driver: both hands on the wheel, mirrors checked constantly, hyperaware of every car around you. Ten years later: one hand, half your attention on the radio, a rolling stop because you "know" the intersection. You haven't gotten safer. You've gotten complacent, and the complacency is invisible to you precisely because nothing has gone wrong yet — until the one time the pattern you'd stopped watching for finally shows up.
+
+A motorcycle rider doesn't get to make that trade. The cost of complacency shows up immediately and physically, so the vigilance never gets to decay the way it does behind a windshield. That's the posture I think LLM usage actually calls for, and it's the opposite of the one usage naturally produces. There's no equivalent of road rash when a model quietly gets something wrong in a report that goes out under your name — the output is just as smooth and confident as it was the hundred times before it was right, which is exactly why nobody notices.
+
+The call to action here is small and structural, not aspirational: keep some form of independent verification in the loop that doesn't degrade as your comfort with the tool grows. A fixed spot-check rate. A rule that anything touching a customer, a contract, or a number gets a second look regardless of how long the current streak of "it was fine" has run. Track record is not the same thing as correctness, and a system that's been right ninety-nine times in a row has told you nothing about the hundredth.
+
+---
+
+## What ties these together
+
+All three of these are the same failure, really: substituting a feeling about the tool for an honest read of what it structurally is. It's non-deterministic, so don't ask it to be a rules engine without building one around it. It's stateless per invocation unless you give it memory, so don't ask it to notice things over time until you've built the layer that lets it. And it's fluent regardless of whether it's right, so don't let your trust in it grow just because it's been quiet for a while.
+
+None of this is an argument against using LLMs. It's an argument for being specific about which 10-20% of a problem the model is actually the right tool for, engineering deliberately around the rest, and keeping your own vigilance calibrated to what the system is rather than to how long it's been convenient.
+
+---
+
+## What I'm still working out
+
+I don't think there's a clean formula yet for "how much LLM does this problem actually need" — it's closer to a judgment call I'm still sharpening than a checklist I can hand someone. A few things I'm still chewing on:
+
+**Where the verification cost is worth paying.** Spot-checking everything forever isn't realistic. I don't yet have a principled way to decide which categories of output can be trusted at a lower checking rate versus which ones never should be, regardless of track record.
+
+**How to build the "motorcycle" posture into a team, not just an individual.** My own vigilance decaying is one problem. A whole org's collective vigilance decaying as the tool becomes normal, boring infrastructure is a harder one, and I don't think "just be careful" scales past a handful of people.
+
+**Whether the memory-layer fix for point-in-time blindness is worth it for most use cases.** The architecture I'd want for real pattern recognition over time is nontrivial to build and maintain. For a lot of teams, the honest answer might be that the dashboard was fine all along.
+
+The question I keep coming back to isn't "can an LLM do this." Almost anything, an LLM can technically attempt. The better question is "does this problem need what an LLM actually is" — and more often than the pitch decks suggest, the honest answer is: a little bit of it, wrapped in a lot of ordinary engineering and a healthy amount of not trusting it just because it's been right so far.
