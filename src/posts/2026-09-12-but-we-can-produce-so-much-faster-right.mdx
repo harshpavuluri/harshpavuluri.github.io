@@ -1,0 +1,68 @@
+---
+title: "But we can produce so much faster, right?"
+date: 2026-09-12
+description: "AI has made writing code faster. It hasn't made building systems faster, and the gap between those two claims is where fragile releases and silent architecture meetings come from."
+tags: [agentic-ai, software-engineering, testing, engineering-culture]
+featured: false
+readTime: 7
+---
+
+It's usually said with a shrug, like the answer is obvious. Someone pushes back on a deadline — asks for another sprint, another round of testing, another look at the architecture before it goes out — and the response is some version of "but we can produce so much faster now, right?" Nobody's being cynical when they say it. They genuinely believe it. And they're not entirely wrong. The code does get written faster.
+
+What I don't think has kept pace is everything that used to sit around the code — the parts of software engineering that were never really about typing speed in the first place. I've watched that gap turn into a pattern across enough client engagements now that I don't think it's a coincidence anymore. It's a rooted issue, and it's growing exactly as fast as AI adoption is.
+
+---
+
+## The deadline moved. The rigor didn't come with it.
+
+Here's the mechanism, as far as I can tell. Leadership sees code getting produced faster and does the obvious math: if it takes less time to build, it should take less time to ship. So the deadline compresses. What doesn't happen — what I almost never see happen — is that the *saved* time gets reinvested into the things that make software actually reliable. It gets converted straight into "ship it sooner" instead.
+
+That would be a defensible trade if the things being skipped were nice-to-haves. They're not. What I see cut, consistently, is the testing pyramid inverted on itself: a healthy layer of unit tests, almost always happy-path only, sitting on top of a thin-to-nonexistent layer of integration tests, on top of essentially no load testing at all. The shape is backwards. You end up with a system where every individual function has been verified in isolation, doing exactly what it was told to do, and nobody has verified what happens when those functions actually have to talk to each other under something resembling real traffic.
+
+This is the kind of gap that AI-assisted development is unusually good at hiding, because it doesn't show up until production. A model will happily generate a unit test for the path it just wrote — the input it expects, the output it expects to produce. It's much less likely to be the thing that says "this will fall over the first time two of these run concurrently against the same row," because that's not a property of the function, it's a property of the system the function lives in. Nobody assigned anyone to think about the system. There wasn't time, and there was never a deadline moved to make time for it.
+
+So what ships is a large feature set that looks complete and behaves correctly in a demo, and is fragile the moment it meets minimal real-world load. That's not a testing problem in the narrow sense. It's what happens when "faster to produce" quietly gets treated as identical to "faster to ship something that works," and nobody ever stopped to check whether those were the same claim.
+
+---
+
+## The room goes silent
+
+The second thing I keep running into is stranger, and I think it's actually the more serious of the two.
+
+I'll be in a design review or an incident retro, and someone will ask a completely ordinary architecture question — something like "how did you optimize your BigQuery setup to enhance the data virtualization layer?" It's not a trick question. It's the kind of thing you'd expect the person who built it to answer without thinking too hard. And the Teams meeting goes quiet. Not "let me pull up the doc" quiet — *nobody in the room can answer it* quiet, including, often, the person whose name is on the pull request.
+
+I've watched this happen more than once now, in more than one context, which is what convinced me it's a pattern and not a bad day. The common thread is always the same: the system was substantially AI-generated, it worked, it got reviewed at the level of "does this do the thing," and it shipped. Nobody was ever forced to build the mental model that used to come as a side effect of writing the thing yourself. Producing an artifact and understanding a system used to be nearly the same activity, because the slow, effortful process of writing code *was* the process of building the model of how it worked. Generation has decoupled those two things, and only one of them is optional in the moment. Understanding is not optional later, when the thing breaks at 2 a.m. and someone has to know where to look.
+
+This is the part I'd call siloing, even though nobody sat down and decided to silo anyone. If nobody on the team can speak to why a piece of the architecture exists, then functionally, nobody owns it — the system just happens to be running. And a codebase full of pieces nobody owns is a codebase where the next incident takes twice as long to diagnose, because the diagnosis has to start from zero instead of from someone's accumulated intuition about how the thing tends to fail.
+
+---
+
+## Same root, two symptoms
+
+I don't think these are two separate problems. They're the same substitution happening at two different altitudes. At the project level, the belief that production is faster gets substituted for the belief that *delivery* is faster, and the margin that should have absorbed integration and load testing gets spent on compressing the schedule instead. At the individual level, the artifact of working code gets substituted for the understanding that used to be inseparable from producing it, and nobody notices the substitution until someone asks a question that requires the understanding specifically.
+
+Both failures are invisible by construction. A fragile system looks identical to a robust one until it's under load. A team that doesn't understand its own architecture looks identical to one that does, until someone asks it a question live. That's what makes this hard to catch with process alone — the failure mode doesn't announce itself, it just waits.
+
+---
+
+## Why I don't think an LLM fixes this
+
+I want to be direct about this part, because it's tempting to reach for a tooling answer — better prompts, an agent that explains its own code, an automated architecture-doc generator that keeps itself in sync. Those things might help at the margins. They are not the fix, and I'd be skeptical of anyone selling them as one.
+
+The actual fix is a human going slower on purpose, in a moment when everything about the environment is telling them to go faster. It's an engineer choosing to sit with a generated diff long enough to be able to explain it to someone else, instead of accepting it because it passed the happy-path test and the deadline is Thursday. It's a lead deciding that "the model wrote it and it works" is not the same sentence as "we understand it," and refusing to let a feature ship until those are the same sentence. None of that can be delegated to the tool that created the gap in the first place. It has to be a human deciding, repeatedly, that understanding the system is still part of the job — not a nice-to-have that gets cut when the schedule is tight, but the thing the schedule was never allowed to touch.
+
+That's slower than "let AI do the work." It's supposed to be. The whole premise of the problem is that we skipped the slow part and are now surprised it's missing.
+
+---
+
+## What I'm still working out
+
+I don't think I have this fully solved — more the shape of it than a fix. A few things I'm still sitting with:
+
+**Whether this is measurable before it's a crisis.** Right now the way I notice this problem is anecdotal — a silent meeting, a production incident that takes too long to diagnose. I don't have a leading indicator I trust yet, something a team could look at before the room goes quiet rather than after.
+
+**How much of the testing gap is a deadline problem versus a skills problem.** I've been assuming teams know they should be writing integration and load tests and simply don't have the time. I'm less sure that's universally true — some of this might be that the muscle for writing those tests never got built in the first place, because AI-assisted development made it easy to skip the reps.
+
+**Whether "slow down on purpose" can survive contact with incentives that reward the opposite.** Telling an individual engineer to build understanding deliberately is one thing. Getting an organization that's measuring velocity to actually protect the time for it is a different, harder problem, and I don't think I've seen a team solve it yet so much as temporarily resist the pressure not to.
+
+The question underneath all of this isn't whether AI makes people faster at producing code. It clearly does. It's whether anyone's still willing to pay the cost — in time, in deliberate slowness, in asking someone to explain their own system out loud — of turning that faster production into something actually built to hold weight.
