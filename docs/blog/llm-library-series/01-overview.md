@@ -1,72 +1,73 @@
 ---
 title: "How I help my LLMs navigate the library"
 date: TBD
-description: "We keep letting LLMs search until they find what they need, in our codebases and in our knowledge bases. A library doesn't work that way, and our agents shouldn't either."
+description: "We keep letting LLMs wander until they find what they need, in our codebases and in our knowledge bases. A library doesn't work that way, and our agents shouldn't either."
 tags: [agentic-ai, context, architecture]
 featured: false
-readTime: TBD
+readTime: 6
 ---
 
-<!-- OUTLINE: replace the notes in each section with prose. -->
+Two things happen to me, over and over, that I've come to think are the same problem.
 
-## Hook
+The first one is at work with clients. I help use case teams build their agents, and somewhere around the second or third check-in the same complaint shows up: *why is this thing making so many LLM calls?* The agent works. It gets to the answer. But it gets there by trying something, looking at what came back, trying something else, and repeating until it lands. There's no data fabric under it, nothing that tells it where the answer lives, so it finds out the expensive way, one call at a time.
 
-- A scene from your own work: an agent (or coding assistant) running grep after grep,
-  opening file after file, or firing query after query at a vector store before it lands
-  on the thing it needed. Or never lands on it, and answers anyway.
-- The question: why do we accept "it'll find it eventually"?
+The second one is on my own screen. I'll ask a coding agent to make a change in the large codebase I've been working in lately, and then I watch it read. One file, then another, then a grep, then three more files, then a grep for something it saw in one of those files. Fifty-something read calls later it makes the edit, and the edit is often right. But fifty reads is not how I'd find that file. I'd go to the folder I know owns that behaviour and open the one file that does it.
+
+Neither of these is a model problem. Both models are perfectly capable. They're just being asked to find their way around a building nobody gave them a map of.
 
 ---
 
-## The library metaphor
+## The library
 
-- A library has millions of books, and nobody reads the shelves front to back.
-  You go to the catalogue, the catalogue sends you to a section, the section sends you to a shelf.
-- The structure is the expertise. A good librarian is fast because of the system, not because they read faster.
-- What we hand LLMs today: the whole building, no catalogue, and "good luck."
+Think about how a library actually works. Millions of books, and nobody finds anything by walking the shelves front to back. You go to the catalogue. The catalogue tells you the section. The section tells you the row. The row has a call number, and the call number is on the spine of exactly one book.
+
+A good librarian is fast, but not because they read faster than you. They're fast because the building is organized and they know the organization. The structure is the expertise.
+
+What we hand most LLMs today is the building, without the catalogue. Here's every file in the repo, here's a search tool. Here's a vector store, write whatever query you think will work. Good luck. And the model, being helpful, does what anyone would do in a library with no catalogue: it wanders. It pulls books off shelves, skims them, puts them back, and tries the next aisle.
 
 ---
 
 ## Two versions of the same problem
 
-1. **Codebases.** Coding agents explore by reading. In a large repo every exploratory read
-   is a call, tokens, and time, and the context fills with files that didn't matter.
-2. **Knowledge bases.** Agents connected to a vector DB write their own queries.
-   Bad query, bad chunks, retry, or worse, a confident answer built from the wrong chunks.
+**In a codebase**, wandering looks like exploration. A coding agent has no memory of your repo between sessions, so every task starts cold. Its search tools return *matches*, not *meaning*: grep can find every file that mentions `invoice`, but it can't tell you which one *owns* invoice generation. So the agent reads until it builds that understanding for itself, and then the session ends and the understanding goes with it.
 
-Both come down to *navigation by trial and error*.
+**In a knowledge base**, wandering looks like query rewriting. An agent connected to a database writes its own queries. The user says "Monza," the documents say "Italian Grand Prix," and the first query comes back thin. So the model rephrases, gets different thin results, and rephrases again. Each round is another call, and when it finally gives up it doesn't say "I couldn't find it." It answers from whatever it has, which is how retrieval problems turn into hallucinations.
 
----
-
-## The cost of browsing
-
-- More LLM calls means more latency and more spend.
-- Context pollution: irrelevant material crowds out relevant material
-  (tie back to the working-memory post).
-- Hallucination risk rises when retrieval is weak and the model fills the gap.
-- Non-determinism: two runs of the same task take different paths.
+Different tools, same failure: navigation by trial and error.
 
 ---
 
-## The principle: guide it there the first time
+## What wandering costs
 
-- Put the navigation knowledge *outside* the model: a map, a catalogue, a typed tool.
-- Let the model do the part it's good at (reasoning over the right material),
-  not the part it's bad at (exhaustive, stateless searching).
-- Callback to "Do you really need an LLM?": the model doing 10–20% of the work,
-  with engineering doing the rest.
+It's tempting to treat this as a cost line item, and it is one. More calls means more tokens, more latency and a bigger bill. But the costs I care more about are the ones that don't show up on the invoice.
 
----
+**Context fills with the wrong material.** Every file the agent read and didn't need is still sitting in its context, competing with the one it did need. I wrote about this in [the working memory post](/writing/2026-06-06-agents-dont-have-working-memory): the model can technically see everything in the window, and that's exactly the problem.
 
-## What's coming in this series
+**Results stop being repeatable.** Two runs of the same task take two different paths through the repo or the database. Sometimes both arrive. Sometimes one doesn't, and you can't tell in advance which run you're going to get.
 
-- **Part 2: Codebase navigation.** Small AGENTS.md / CLAUDE.md files per folder that say
-  what each file is responsible for, and what that did to call count and time-to-change.
-- **Part 3: Knowledge base navigation.** A watsonx Orchestrate agent on a vector DB:
-  purpose-built query tools vs. letting the LLM write queries, with call counts and answer quality.
+**Weak retrieval gets filled in.** A model that searched four times and found nothing solid doesn't stop. It writes a fluent answer anyway. The more wandering it took to get there, the more likely that answer is stitched together from the wrong shelves.
 
 ---
 
-## Closing
+## Tell it where to go
 
-- One-line takeaway, something like: "Don't make your model a faster browser. Give it a catalogue."
+The fix isn't a smarter model or a bigger context window. It's the same fix the library came up with: put the navigation knowledge *outside* the reader.
+
+That can take different forms depending on where the agent is working. In a codebase, it's a short map in every folder that says what each file is responsible for, so the agent reads the map instead of the files. In a knowledge base, it's purpose-built tools that already know how to build the right query, so the model only has to say *what* it wants, not work out *how* to find it.
+
+Either way, the model does the part it's good at, reasoning over the right material, and stops doing the part it's bad at, which is searching exhaustively without any memory of where it's already looked. It's the same argument I made in ["How much do you really need an LLM?"](/writing/2026-08-29-do-you-really-need-an-llm): let the model do the 10–20% of the job it's actually the right tool for, and engineer the rest.
+
+---
+
+## What's coming
+
+This is the first of three posts. The next two show this with real numbers.
+
+- **Part 2: Codebase navigation** *(coming soon).* A 100k+ line Node.js/TypeScript repo, a single root `AGENTS.md` versus small per-folder `AGENTS.md` files that map what lives where, and what that does to the number of calls and the time it takes to land a change.
+- **Part 3: Knowledge base navigation** *(coming soon).* An F1 race-debrief agent in watsonx Orchestrate backed by AstraDB, letting the LLM figure out its own lookups versus giving it tools that already know the address, measured with Orchestrate's evaluation framework.
+
+---
+
+## The short version
+
+Don't let your LLM aimlessly walk around the library. Tell it which section and which row it needs to go to.

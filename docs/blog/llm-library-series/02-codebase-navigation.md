@@ -1,79 +1,145 @@
 ---
 title: "A card catalogue for your codebase"
 date: TBD
-description: "Coding agents waste most of their calls finding where to make a change. Small per-folder agent files that map what each file does cut that search down, and the numbers show it."
+description: "Coding agents spend most of their calls finding where to make a change. Small per-folder AGENTS.md files that map what lives where cut that search down. Here's the template and the numbers."
 tags: [agentic-ai, context, developer-tools, architecture]
 featured: false
-readTime: TBD
+readTime: 9
 ---
 
-<!-- OUTLINE: replace the notes in each section with prose. [DATA] marks where measurements go. -->
+<!-- DRAFT. [DATA] marks where measurements go. Fill in after running the experiment (see README.md). -->
 
-## Hook
+In [part 1](/writing/TBD-part-1-slug) I described watching a coding agent make fifty-something read calls in a large codebase before it made a single edit. This post is about what I did about it, and what it changed.
 
-- A concrete change request in a large repo, and the transcript of an agent hunting for
-  the right file. Show the list of reads and greps before the first edit.
+The repo is a Node.js/TypeScript project I've been working in lately: 100k+ lines across a backend server, a CLI, load engines, a persistence layer and a few test suites. Big enough that nobody, human or model, holds all of it in their head. Small enough that it's a normal, real-world codebase, not a monorepo stress test.
 
 ---
 
-## Why agents explore the way they do
+## Why coding agents wander
 
-- No persistent memory of the repo, so every session starts cold.
-- Search tools return *matches*, not *meaning*: grep finds the string, not the owner of the behaviour.
-- A single root-level CLAUDE.md / AGENTS.md helps, but in a big repo it either
-  stays too shallow or grows too large to be useful.
+A coding agent starts every session knowing nothing about your repo. It has tools for finding things, like listing directories, grepping and reading files, but those tools return *matches*, not *meaning*. Grep can tell it which twelve files mention `runId`. It can't tell it which one of those twelve owns the run lifecycle and which eleven just pass the value along.
+
+So the agent does the only thing it can: it reads until it understands. That's the fifty reads. And then the session ends, and the next task starts the reading over again.
+
+The standard fix is a single `AGENTS.md` (or `CLAUDE.md`) at the root of the repo. I had one. It helps: it covers the conventions, the commands and the big picture. But in a repo this size, a root file runs into a wall. Either it stays short, and only says "the backend is in `runner/`," which is the part the agent could have figured out from a directory listing, or it tries to describe every file and grows into a document nobody, including the model, reads carefully.
 
 ---
 
 ## The pattern: a catalogue at every shelf
 
-- One small agent file per folder (AGENTS.md / CLAUDE.md, whichever your tool reads).
-- Contents: what the folder is for, one line per file on what it is *responsible for*,
-  key entry points, which neighbouring folders it talks to, and "if you need X, go to Y."
-- The root file stays short and points down the tree.
-- Example snippet: [insert a real, sanitized example]
+Instead of one big map, I put a small one in each folder that matters. Each file answers three questions for its own folder:
+
+1. **What is this folder for?** One or two lines, including what it *doesn't* do.
+2. **Where are things?** A table: path, what it is, and where to go for more detail. Subfolders link to their own `AGENTS.md`, so the agent follows the links down the tree instead of searching.
+3. **What should I not read?** Generated output, logs, results and databases. These are large, they match every grep, and they're almost never what the agent needs.
+
+Here's the template:
+
+````md
+# <folder> — <one-line role>
+
+<What this folder contains, in 1–2 sentences. Any constraint that affects every file here,
+e.g. module system, import style, framework.>
+Repo-wide rules: [`../AGENTS.md`](../AGENTS.md).
+
+## Where things are
+
+| Path | What | Detail |
+|---|---|---|
+| [`src/`](src/AGENTS.md) | All source (<N> files) | task → file lookup in [`src/AGENTS.md`](src/AGENTS.md) |
+| [`tests/`](tests/AGENTS.md) | <test types> | source → test table in [`tests/AGENTS.md`](tests/AGENTS.md) |
+| [`scripts/`](scripts/AGENTS.md) | <what they are> | <e.g. not in CI> |
+| `<config file>` | <what it configures> | <caveat, if any> |
+| `package.json` | scripts: `<dev>`, `<build>`, `<test>` | |
+
+## Runtime output directories (gitignored, can be large — do not read)
+
+`<results>/`, `<logs>/`, `<artifacts>/`, <database files>.
+Look here only when asked about a specific run.
+
+## Common commands (from `<folder>/`)
+
+```bash
+<run command>
+<type-check command>
+<test command> [<single test file>]
+```
+````
+
+Two levels down, the files get more specific. The `src/AGENTS.md` that the table links to isn't a list of files, it's a *task → file* lookup, because that's the question the agent is actually asking:
 
 ```md
-# src/billing/  — AGENTS.md
-Handles invoice generation and payment reconciliation. Does NOT handle pricing (see src/pricing/).
+# src — task → file
 
-- invoice_builder.py — turns an order into an Invoice; all line-item math lives here
-- reconcile.py — matches processor webhooks to invoices; idempotency keys enforced here
-- adapters/stripe.py — the only file that talks to Stripe
+| If you need to… | Go to | Notes |
+|---|---|---|
+| add a CLI flag | `cli.ts` | flags are parsed here, then passed to `config/` |
+| change how a run is persisted | `db/runs.ts` | the only file that writes the runs table |
+| add a new load engine | `engines/` + register in `engines/index.ts` | copy `engines/http.ts` as a starting point |
+| change a socket event | `server/events.ts` | event names are shared with the client — update both |
 ```
+
+And `tests/AGENTS.md` maps source files to the tests that cover them, so once the agent has made a change it knows which tests to run instead of running everything or guessing.
+
+The important part is the "Detail" column and the links. A good catalogue doesn't just list what's on this shelf, it tells you which shelf to go to next.
+
+---
+
+## Keeping it current
+
+A stale map is worse than no map, because the agent trusts it. If `AGENTS.md` says the persistence logic is in `db/runs.ts` and someone moved it last week, the agent goes straight to the wrong file, confidently.
+
+I don't keep these up to date by hand. It's part of my development flow: when the agent adds, moves, renames or changes the responsibility of a file, it updates the `AGENTS.md` for that folder in the same change. The root `AGENTS.md` says so directly:
+
+```md
+## Keeping the maps current
+When you add, move, rename or delete a file, or change what a file is responsible for,
+update the `AGENTS.md` in that folder (and its parent's table, if the folder's role changed)
+in the same change.
+```
+
+The agent that benefits from the map maintains it. Because the update happens while the change is fresh in its context, it costs a few lines of output, not a separate documentation task.
 
 ---
 
 ## The experiment
 
-- Repo: [DATA: which repo, size in files / LOC, language]
-- Agent / model: [DATA: e.g. Claude Code, Copilot agent, Cursor; model]
-- Tasks: [DATA: 3–5 realistic change requests, from one-file fixes to cross-cutting changes]
-- Setup A: no per-folder files (root file only, or none)
-- Setup B: per-folder agent files
-- Runs per task: [DATA]
+- **Repo:** anonymized Node.js/TypeScript project, 100k+ lines. [DATA: file count, number of AGENTS.md files added]
+- **Agent and model:** [DATA: IBM Bob or Claude Code, and model]
+- **Baseline:** a single root `AGENTS.md` (the one the repo already had).
+- **Guided:** the same root file plus per-folder `AGENTS.md` files as above.
+- **Tasks:** two kinds, because they stress navigation differently:
+  - *Single fixes:* [DATA: e.g. 2–3 bugs, each in one or two files]
+  - *Large features:* [DATA: e.g. 1–2 features touching the CLI, server, persistence and tests]
+- **Runs:** [DATA: N runs per task per setup, fresh session each time]
+
+What I counted, for every run: LLM turns, tool calls (split into reads, searches and edits), tokens in and out, wall-clock time from prompt to finished change, and whether the change was correct (tests pass, and I'd merge it).
 
 ---
 
 ## Results
 
-[DATA: before/after table: LLM turns, file reads, greps, tokens, wall-clock, success]
+[DATA: table]
 
-- The headline number.
-- Where it helped most (likely: cross-cutting tasks, ambiguous names).
-- Where it didn't help, or hurt (stale maps, tiny tasks). Being honest here makes the post credible.
+| Task | Setup | LLM turns | Read / search calls | Tokens | Time | Correct |
+|---|---|---|---|---|---|---|
+| Single fix | Root only | | | | | |
+| Single fix | Per-folder | | | | | |
+| Large feature | Root only | | | | | |
+| Large feature | Per-folder | | | | | |
+
+[DATA: headline — e.g. "Read calls on the large feature dropped from ~5X to ~Y."]
+
+[DATA: where it helped most. My expectation is large features, because they cross folders and every folder boundary is another chance to get lost, but let the numbers say.]
+
+[DATA: anything surprising, e.g. a run where the agent ignored the map, or a task where the difference was negligible.]
 
 ---
 
-## Keeping the catalogue honest
+## What this is, really
 
-- Stale maps are worse than none: the agent trusts them.
-- Ways to keep them current: update in the same PR, a CI check that new files are listed,
-  let the agent update the file as part of every change.
-- How much to write: responsibilities and boundaries, not implementation details.
+None of this is clever. It's documentation, written for a reader that has no memory and reads very fast. What changed is who it's for: I'm not writing it so a new hire can onboard in a week. I'm writing it so an agent can find the right file in its first two calls instead of its fiftieth.
 
----
+In the library from part 1, the root `AGENTS.md` is the sign in the lobby that says which floor has which subject. The per-folder files are the signs at the end of each row. You need both, and the second one is the one that saves you the walk.
 
-## Closing
-
-- Tie back to the library metaphor and point to Part 3.
+Next, in [part 3](/writing/TBD-part-3-slug), the same idea applied to an agent that isn't reading files at all, but querying a database.
