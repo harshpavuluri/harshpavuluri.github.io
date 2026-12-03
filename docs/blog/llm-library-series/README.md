@@ -45,20 +45,35 @@ before/after table that uses the same task set:
 
 Run each task several times (LLM runs vary) and report the median plus the range.
 
-### Part 2: collecting numbers from Claude Code
+### Part 2: runbook
 
-Each Claude Code session is saved as a JSONL file under `~/.claude/projects/<project>/`.
-Run every task in a fresh session, note which session file belongs to which run, then:
+Total effort: 4 tasks x 2 setups x 3 runs = 24 sessions. If that's too much, 2 tasks
+(1 fix, 1 feature) x 2 setups x 2 runs = 8 sessions is enough to show the size of the effect,
+as long as the post says how small the sample is.
+
+1. **Pick the tasks.** Take the next 4 real items off your backlog: 2 small fixes, 2 features
+   that touch more than one folder. Write each prompt down once and paste exactly the same text every run.
+2. **Make the two setups.** In a scratch worktree, from the same commit:
+   - `root-only`: delete every `AGENTS.md` except the root one (`find . -name AGENTS.md -not -path ./AGENTS.md -delete`)
+   - `per-folder`: leave them all in place
+   Reset the worktree (`git checkout . && git clean -fd`) between runs so each run starts from the same code.
+3. **Run.** A fresh Claude Code session per run, same pipeline (Opus plan, Sonnet/Haiku implement,
+   Opus review). Alternate setups (A, B, A, B...) rather than doing all of one first.
+   Note the session id and whether the result was correct (tests pass, you'd merge it).
+4. **Count.** Session files are in `~/.claude/projects/<project>/`. Subagent transcripts
+   (the Sonnet/Haiku implementers) are picked up automatically.
 
 ```bash
-node docs/blog/llm-library-series/tools/count-claude-code-session.mjs ~/.claude/projects/<project>/<session-id>.jsonl
+node docs/blog/llm-library-series/tools/count-claude-code-session.mjs --csv --label root-only <session files...> > root-only.csv
+node docs/blog/llm-library-series/tools/count-claude-code-session.mjs --csv --label per-folder <session files...> > per-folder.csv
 ```
 
-It prints LLM turns, tool calls (reads and searches, edits, Bash), tokens and wall-clock time.
-If you use IBM Bob instead, take the same counts from its task history.
+   Without `--csv` it also breaks each session down per model (planner vs implementer vs reviewer).
+5. Send me the CSVs (and the correct/incorrect notes) and I'll write the results section and a chart.
 
-Setups to compare: (A) the root `AGENTS.md` only, and (B) the root plus per-folder `AGENTS.md` files.
-An easy way to switch is two branches, or deleting the per-folder files in a worktree for A.
+**Shortcut, if you have history:** if you added the per-folder files partway through the project,
+your existing sessions from before and after that date are already a comparison. Less controlled
+(the tasks differ), but real. Run the script over both sets and compare averages per task size.
 
 ### Part 3: what to capture from Orchestrate
 

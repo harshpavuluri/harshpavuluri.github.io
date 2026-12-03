@@ -104,22 +104,24 @@ The agent that benefits from the map maintains it. Because the update happens wh
 
 ## The experiment
 
-- **Repo:** anonymized Node.js/TypeScript project, 100k+ lines. [DATA: file count, number of AGENTS.md files added]
-- **Agent and model:** [DATA: IBM Bob or Claude Code, and model]
+I don't use a single agent for this work. My setup in Claude Code is a small pipeline: Opus plans the change, hands the implementation to Sonnet or Haiku depending on how big it is, and then Opus comes back to review and close it out. That matters here, because every stage of the pipeline starts cold and every stage has to find its way around the repo. The planner reads to understand the change, the implementer reads to find where to make it, and the reviewer reads to check it. Without a map, the same exploration happens three times.
+
+It also means the map helps the cheaper models most. Opus can usually recover from a wrong turn. Haiku is fast and cheap precisely because it does less of that, so the quality of where it starts matters more.
+
+- **Repo:** anonymized Node.js/TypeScript project, 100k+ lines. [DATA: file count, number of AGENTS.md files]
+- **Agent:** Claude Code. Opus plans and reviews; Sonnet or Haiku implements, depending on the size of the change.
 - **Baseline:** a single root `AGENTS.md` (the one the repo already had).
 - **Guided:** the same root file plus per-folder `AGENTS.md` files as above.
-- **Tasks:** two kinds, because they stress navigation differently:
-  - *Single fixes:* [DATA: e.g. 2–3 bugs, each in one or two files]
-  - *Large features:* [DATA: e.g. 1–2 features touching the CLI, server, persistence and tests]
-- **Runs:** [DATA: N runs per task per setup, fresh session each time]
+- **Tasks:** [DATA: 2 single fixes and 2 larger features from my real backlog, each run on both setups]
+- **Runs:** [DATA: 3 runs per task per setup, each in a fresh session]
 
-What I counted, for every run: LLM turns, tool calls (split into reads, searches and edits), tokens in and out, wall-clock time from prompt to finished change, and whether the change was correct (tests pass, and I'd merge it).
+For every run I counted LLM turns, tool calls (split into reads and searches, edits and shell commands), tokens, and the time from prompt to finished change, both for the whole pipeline and for each model in it. I also checked whether the change was correct: tests pass, and I'd merge it.
 
 ---
 
 ## Results
 
-[DATA: table]
+[DATA: table, medians across runs]
 
 | Task | Setup | LLM turns | Read / search calls | Tokens | Time | Correct |
 |---|---|---|---|---|---|---|
@@ -128,9 +130,9 @@ What I counted, for every run: LLM turns, tool calls (split into reads, searches
 | Large feature | Root only | | | | | |
 | Large feature | Per-folder | | | | | |
 
-[DATA: headline — e.g. "Read calls on the large feature dropped from ~5X to ~Y."]
+[DATA: same comparison split by stage — planner (Opus), implementer (Sonnet/Haiku), reviewer (Opus). Where did the reads drop most?]
 
-[DATA: where it helped most. My expectation is large features, because they cross folders and every folder boundary is another chance to get lost, but let the numbers say.]
+[DATA: headline — e.g. "Read calls on the large features dropped from ~5X to ~Y."]
 
 [DATA: anything surprising, e.g. a run where the agent ignored the map, or a task where the difference was negligible.]
 
