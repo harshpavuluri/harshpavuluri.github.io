@@ -17,7 +17,7 @@ catalogue, so it goes to the right shelf the first time.
 
 | # | File | Working title | Status |
 |---|------|---------------|--------|
-| 1 | `01-overview.md` | How I help my LLMs navigate the library | Full draft, ready for review |
+| 1 | `01-overview.md` | How I help my LLMs navigate the library | **Published 2026-12-03** as `src/posts/2026-12-03-how-i-help-my-llms-navigate-the-library.mdx` (edit that file from now on) |
 | 2 | `02-codebase-navigation.md` | A card catalogue for your codebase | Draft, needs experiment data (`[DATA]`) |
 | 3 | `03-knowledge-base-navigation.md` | Stop letting your agent guess the query | Draft, needs experiment data (`[DATA]`) |
 
@@ -87,7 +87,7 @@ your existing sessions from before and after that date are already a comparison.
 
 Decided: part 1 first, with parts 2 and 3 marked "coming soon".
 
-1. Publish part 1: move it to `src/posts/<date>-how-i-help-my-llms-navigate-the-library.mdx` and set `date`.
+1. ~~Publish part 1~~ Done: `src/posts/2026-12-03-how-i-help-my-llms-navigate-the-library.mdx`.
 2. When parts 2 and 3 go out, replace the `TBD-part-N-slug` links and turn the
    "coming soon" items in part 1 into links.
 

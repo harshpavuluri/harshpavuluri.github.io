@@ -9,7 +9,7 @@ readTime: 9
 
 <!-- DRAFT. [DATA] marks where measurements go. Fill in after running the experiment (see README.md). -->
 
-In [part 1](/writing/TBD-part-1-slug) I described watching a coding agent make fifty-something read calls in a large codebase before it made a single edit. This post is about what I did about it, and what it changed.
+In [part 1](/writing/2026-12-03-how-i-help-my-llms-navigate-the-library) I described watching a coding agent make fifty-something read calls in a large codebase before it made a single edit. This post is about what I did about it, and what it changed.
 
 The repo is a Node.js/TypeScript project I've been working in lately: 100k+ lines across a backend server, a CLI, load engines, a persistence layer and a few test suites. Big enough that nobody, human or model, holds all of it in their head. Small enough that it's a normal, real-world codebase, not a monorepo stress test.
 

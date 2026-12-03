@@ -17,21 +17,31 @@ The example is an agent I built in watsonx Orchestrate that writes post-race deb
 
 ## The baseline: let the LLM figure it out
 
-The first version did what most agents connected to a database do. It had access to the AstraDB collection and the OpenF1 tools, and the model decided what to look up and how.
+The first version did what most Orchestrate agents connected to a data store do. No tools: the AstraDB collection was attached as a generic knowledge base, and the model decided what to search for. Every question became a search the model phrased itself, and whatever came back was what it had to answer from.
 
-[DATA: sample trace from the baseline — the question, the lookups the model tried, what came back.]
+[DATA: sample trace from the baseline — the question, the searches the model ran, what came back, and the answer.]
 
-The most useful thing I learned from that version wasn't in the answers. It was in the keys. Asked about the same race on different runs, the model stored and looked up the debrief as `monza`, then `italian`, then `italian grand prix`. All three are correct. They're also three different keys, so every run after the first missed the cache, rebuilt the debrief from the API, and stored yet another copy under yet another name.
+Two things went wrong with that, and they're the two halves of the library problem.
 
-That's the library problem in its purest form. The book is on the shelf. The model just keeps writing a slightly different call number on the slip, and nobody can find it.
+The first is that the model doesn't know how the shelves are labelled. A user asks about "Monza," and the model searches for Monza. Whether that finds the Italian Grand Prix debrief depends on whether the right words happen to be close enough in the documents, and when they aren't, the model rephrases and tries again. Each attempt is another call, and when the attempts run out it answers with what it has.
 
-It shows up the same way with drivers: "Lewis Hamilton," "Hamilton," "HAM" and "#44" are the same person to you and me, and four different strings to a lookup.
+The second is that a knowledge base built for open-ended questions has no idea that "the 2025 Italian Grand Prix, focused on Hamilton" is a request for exactly one document. It hands back the chunks that look most similar, which might be the right race, a different year's race at the same track, or a different driver's spotlight. The model gets something that looks plausible, and plausible is how you end up with a confident debrief about the wrong race.
+
+---
+
+## Getting the address right
+
+So I took the lookup away from the model and gave it tools instead. Even then, my first version taught me something: the tools took a race name, and the model passed the same race as `monza` on one run, `italian` on the next and `italian grand prix` on the one after. All three are correct. They're also three different keys, so every run after the first missed the cache, rebuilt the debrief from the API, and stored another copy under another name.
+
+That's the library problem in its purest form. The book is on the shelf. The model just keeps writing a slightly different call number on the slip.
+
+It shows up the same way with drivers: "Lewis Hamilton," "Hamilton" and "HAM" are the same person to you and me, and three different strings to a lookup.
 
 ---
 
 ## The guided version: tools that already know the address
 
-The fix was to take the lookup away from the model. Instead of a database it can query however it likes, the agent gets two tools with typed arguments:
+Instead of a knowledge base it can search however it likes, the agent gets two tools with typed arguments:
 
 - `f1_cache_get(year, grand_prix, driver, session_type)` returns a hit with the stored debrief, or a miss.
 - `f1_cache_put(debrief, year, grand_prix, driver, session_type)` stores a finished debrief under the same key.
@@ -64,7 +74,7 @@ def _cache_key(year: int, grand_prix: str, driver: str, session_type: str) -> st
 
 "Monza," "Italian GP" and "the Italian Grand Prix" all become `2026|italy|race|hamilton`. The model can phrase it however it likes. The tool knows the section and the row.
 
-The lookup itself is then about as boring as a database call gets: a single `findOne` by `_id`. No similarity search, no top-k to tune, no ranking to second-guess:
+The lookup itself is then about as boring as a database call gets: a single `findOne` by `_id`. No similarity search, no top-k to tune, no ranking to second-guess. The same AstraDB that served fuzzy matches as a knowledge base now returns exactly one document or none:
 
 ```python
 @tool(name="f1_cache_get", permission=ToolPermission.READ_ONLY, expected_credentials=_CREDS,
@@ -105,7 +115,7 @@ So the fallback isn't "the model goes looking." It's a fixed path to the source 
 
 - **Platform:** watsonx Orchestrate, model GPT-oss-120b
 - **Data:** F1 race data from the OpenF1 API, debriefs stored in AstraDB
-- **Baseline:** the agent with open access to the AstraDB collection and the OpenF1 tools, choosing its own lookups
+- **Baseline:** no tools; the AstraDB collection attached as a generic Orchestrate knowledge base, with the model phrasing its own searches
 - **Guided:** `f1_cache_get` / `f1_cache_put` with canonical keys, and the get → build → put flow
 - **Questions:** [DATA: N questions, e.g. the same races asked several ways — "Monza 2025," "the 2025 Italian GP," "how did HAM do at Monza last year" — plus races not yet cached]
 - **Evaluation:** Orchestrate's evaluation framework [DATA: which metrics — e.g. tool-call accuracy, answer correctness/faithfulness against reference answers, journey success]
@@ -116,10 +126,10 @@ So the fallback isn't "the model goes looking." It's a fixed path to the source 
 
 [DATA: table]
 
-| Setup | LLM calls / question | DB lookups / question | OpenF1 calls / question | Cache hit rate | Latency | Answer quality |
-|---|---|---|---|---|---|---|
-| LLM figures it out | | | | | | |
-| Guided tools | | | | | | |
+| Setup | LLM calls / question | Searches or lookups / question | Latency | Right race & driver | Answer quality |
+|---|---|---|---|---|---|
+| Knowledge base, LLM searches | | | | | |
+| Guided tools | | | | | |
 
 [DATA: headline — e.g. calls per question, and hit rate on repeat questions phrased differently.]
 
