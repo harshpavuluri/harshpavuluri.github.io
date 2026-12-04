@@ -47,6 +47,22 @@ Run each task several times (LLM runs vary) and report the median plus the range
 
 ### Part 2: IBM Bob session stats
 
+**Used in the post (like-for-like):** A's requests after the redesign (7 requests: dashboard tweak,
+two failed runs, CP4D auth error, merge) vs B's auth work (first 6 requests).
+
+| | A after redesign | B auth work |
+|---|---|---|
+| Requests | 7 | 6 |
+| Edits | 9 | 8 |
+| Distinct files read | 16 | 15 |
+| Model turns | 81 | 42 (-48%) |
+| Navigation calls | 66 | 50 (-24%) |
+| read_file calls / file | 30 / 16 = 1.9 | 21 / 15 = 1.4 |
+
+Left out: A's Carbon redesign (no counterpart), B's config cleanup (shell moves/deletes, 1 file read)
+and B's redeploy questions. Whole-session totals below are for reference only.
+
+
 Source: two exported Bob conversations (not committed). Parsed with `tools/bob-transcript-stats.py`:
 
 ```bash

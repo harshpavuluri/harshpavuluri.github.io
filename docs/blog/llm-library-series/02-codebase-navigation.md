@@ -7,7 +7,7 @@ featured: false
 readTime: 9
 ---
 
-<!-- DRAFT. Stats are from two IBM Bob sessions (see README.md). [DATA] marks the optional controlled replay. -->
+<!-- DRAFT. Stats are from two IBM Bob sessions (see README.md). -->
 
 In [part 1](/writing/2026-12-03-how-i-help-my-llms-navigate-the-library) I described watching a coding agent (IBM Bob, in my case) make fifty-something read calls in a large codebase before it made a single edit. This post is about what I did about it, and what it changed.
 
@@ -104,34 +104,30 @@ The agent that benefits from the map maintains it. Because the update happens wh
 
 ## What the transcripts show
 
-I use IBM Bob for most of my work in this repo, and Bob keeps a full transcript of every session: every model turn and every tool call. So instead of a lab experiment, I went back to two real sessions from either side of the change:
+I use IBM Bob for most of my work in this repo, and Bob keeps a full transcript of every session: every model turn and every tool call. So instead of setting up a lab experiment, I went back to two real sessions from either side of the change.
 
-- **Session A, root `AGENTS.md` only.** A redesign of the web UI onto IBM's Carbon design system, followed by a handful of fixes when the next test run failed. 8 requests from me.
-- **Session B, with the per-folder files.** Simplifying authentication across the runner and the cloud workers, then reorganizing the configs folder, then redeploying. 12 requests from me.
+The first session, with only the root `AGENTS.md`, started as a full redesign of the web UI. That part I've left out of the comparison: it was a long loop of editing a page, screenshotting it and editing again, and there's nothing on the other side to compare it with. (It did produce my favourite number from this whole exercise, though: the agent opened one page component 22 times.) What I kept is what came after the redesign. A dashboard tweak, two test runs that failed, an authentication error and a merge: backend work in the runner, mostly debugging.
 
-I want to be upfront about what that comparison is. These are two different pieces of work, and the first one is bigger: a visual redesign means many rounds of editing a page, taking a screenshot and editing again, and Bob drove a browser 142 times in that session. So the raw totals mostly measure the size of the task. They're in the table for completeness, but they're not the result.
+The second session, with the per-folder files, started with simplifying authentication across the runner and the cloud workers. Also backend work in the runner, also touching the auth code.
 
-| | Session A: root only | Session B: per-folder |
+Those two stretches are about the same size:
+
+| | Root `AGENTS.md` only | Per-folder `AGENTS.md` |
 |---|---|---|
-| My requests | 8 | 12 |
-| Model turns | 389 | 103 |
-| Tool calls | 566 | 126 |
-| Navigation calls (reads, searches, listings) | 289 | 82 |
-| Browser actions | 142 | 0 |
-| File reads | 144 reads of 41 files | 23 reads of 17 files |
-| **Reads per file** | **3.5** | **1.4** |
-| **Most-read file** | **22 times** | **3 times** |
-| Times the context filled and was summarized | 11 | 3 |
+| My requests | 7 | 6 |
+| Edits | 9 | 8 |
+| Files the agent read | 16 | 15 |
+| **Model turns** | **81** | **42** (48% fewer) |
+| **Navigation calls** (reads, searches, listings) | **66** | **50** (24% fewer) |
+| Reads per file | 1.9 | 1.4 |
 
-The rows that do compare like with like are about how the agent moved around, not how much work it did.
+Roughly the same amount of work, touching roughly the same number of files, in about half the model turns.
 
-**It stopped re-reading.** In session A, Bob read 41 files 144 times; one page component was opened 22 times. Some of that is natural, since you re-read a file you're actively redesigning. But a lot of it follows the context resets: every time the conversation filled up and was summarized (11 times), the agent lost what it had read and went back to the files to find its place again. In session B it read 17 files 23 times, and the most it opened any single file was 3.
+The navigation calls dropped less than the turns did, and I think that's the more interesting part. With the maps, Bob still searched. It just searched with purpose: it went to the folder that owned the behaviour, read the map, and opened the file it needed, often several in one turn. Without the maps, more of its turns were single steps of feeling its way around: read a file, look at what it imports, read the next one.
 
-**It found its way by the map instead of by reading.** When the context was summarized in session B, the summary Bob wrote for itself said things like "find it via `runner/src/AGENTS.md`." The map survived the reset even when the file contents didn't, so picking the thread back up cost a lookup, not a re-read.
+The other thing I noticed was what happened when the conversation got long. Bob summarizes its own context when it fills up, and the summary it wrote for itself in the second session said things like "find it via `runner/src/AGENTS.md`." The map survived the reset even when the file contents didn't, so getting back on track cost one lookup instead of a fresh round of reading.
 
-[DATA: optional controlled replay — see below]
-
-What these two sessions don't give me is a clean "X% fewer calls" number, because the tasks differ. For that you'd run the same request twice from the same commit, once with the folder files and once without. [If the replay is done, report it here: turns, navigation calls and time for the same task in both setups.]
+To be clear about what this is: two real sessions, on different tasks, chosen because they're similar in size and kind. It's not a controlled experiment, and I wouldn't quote the 48% as a law. But it matches what I see every day, and it's the direction you'd expect if the agent is spending fewer turns finding things.
 
 ---
 
