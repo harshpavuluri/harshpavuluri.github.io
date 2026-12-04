@@ -137,4 +137,6 @@ None of this is clever. It's documentation, written for a reader that has no mem
 
 In the library from part 1, the root `AGENTS.md` is the sign in the lobby that says which floor has which subject. The per-folder files are the signs at the end of each row. You need both, and the second one is the one that saves you the walk.
 
+I'm still testing this. Two sessions is a starting point, not a verdict, and I'm going to keep measuring as I go: running the same change with and without the maps, trying it on other repos, and finding out where the maps stop paying for themselves. If the numbers move, I'll update this post. And if you try it on your own codebase, I'd like to hear what you see.
+
 Next, in [part 3](/writing/TBD-part-3-slug), the same idea applied to an agent that isn't reading files at all, but querying a database.
