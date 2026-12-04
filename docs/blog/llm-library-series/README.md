@@ -18,7 +18,7 @@ catalogue, so it goes to the right shelf the first time.
 | # | File | Working title | Status |
 |---|------|---------------|--------|
 | 1 | `01-overview.md` | How I help my LLMs navigate the library | **Published 2026-12-03** as `src/posts/2026-12-03-how-i-help-my-llms-navigate-the-library.mdx` (edit that file from now on) |
-| 2 | `02-codebase-navigation.md` | A card catalogue for your codebase | Draft, needs experiment data (`[DATA]`) |
+| 2 | `02-codebase-navigation.md` | A card catalogue for your codebase | Draft with IBM Bob session stats; optional controlled replay |
 | 3 | `03-knowledge-base-navigation.md` | Stop letting your agent guess the query | Draft, needs experiment data (`[DATA]`) |
 
 ## Shared conventions (match existing posts)
@@ -45,35 +45,45 @@ before/after table that uses the same task set:
 
 Run each task several times (LLM runs vary) and report the median plus the range.
 
-### Part 2: runbook
+### Part 2: IBM Bob session stats
 
-Total effort: 4 tasks x 2 setups x 3 runs = 24 sessions. If that's too much, 2 tasks
-(1 fix, 1 feature) x 2 setups x 2 runs = 8 sessions is enough to show the size of the effect,
-as long as the post says how small the sample is.
-
-1. **Pick the tasks.** Take the next 4 real items off your backlog: 2 small fixes, 2 features
-   that touch more than one folder. Write each prompt down once and paste exactly the same text every run.
-2. **Make the two setups.** In a scratch worktree, from the same commit:
-   - `root-only`: delete every `AGENTS.md` except the root one (`find . -name AGENTS.md -not -path ./AGENTS.md -delete`)
-   - `per-folder`: leave them all in place
-   Reset the worktree (`git checkout . && git clean -fd`) between runs so each run starts from the same code.
-3. **Run.** A fresh Claude Code session per run, same pipeline (Opus plan, Sonnet/Haiku implement,
-   Opus review). Alternate setups (A, B, A, B...) rather than doing all of one first.
-   Note the session id and whether the result was correct (tests pass, you'd merge it).
-4. **Count.** Session files are in `~/.claude/projects/<project>/`. Subagent transcripts
-   (the Sonnet/Haiku implementers) are picked up automatically.
+Source: two exported Bob conversations (not committed). Parsed with `tools/bob-transcript-stats.py`:
 
 ```bash
-node docs/blog/llm-library-series/tools/count-claude-code-session.mjs --csv --label root-only <session files...> > root-only.csv
-node docs/blog/llm-library-series/tools/count-claude-code-session.mjs --csv --label per-folder <session files...> > per-folder.csv
+python3 docs/blog/llm-library-series/tools/bob-transcript-stats.py <exported-conversation.md> [...]
 ```
 
-   Without `--csv` it also breaks each session down per model (planner vs implementer vs reviewer).
-5. Send me the CSVs (and the correct/incorrect notes) and I'll write the results section and a chart.
+- A, root `AGENTS.md` only (2026-11-25): Carbon UI redesign, then run-failure fixes and a merge
+- B, per-folder `AGENTS.md` (2026-12-01): auth simplification across runner and cloud workers, config folder reorg, redeploy
 
-**Shortcut, if you have history:** if you added the per-folder files partway through the project,
-your existing sessions from before and after that date are already a comparison. Less controlled
-(the tasks differ), but real. Run the script over both sets and compare averages per task size.
+| | A: root only | B: per-folder |
+|---|---|---|
+| User requests (excluding "continue") | 8 | 12 |
+| "continue" prompts | 11 | 3 |
+| Model turns | 389 | 103 |
+| Tool calls | 566 | 126 |
+| Navigation (read_file, grep, list_files, read-only shell) | 289 | 82 |
+| Edits (apply_diff, write_file, insert/replace) | 60 | 11 |
+| Browser (chrome-devtools) | 142 | 0 |
+| Other shell (build, test, git, moves) | 68 | 31 |
+| read_file calls / distinct files | 144 / 41 (3.5 per file) | 23 / 17 (1.4 per file) |
+| Most-read file | 22 | 3 |
+| Context summaries | 11 | 3 |
+
+Caveats, and why the post doesn't lead with the raw totals:
+
+- Different tasks. A is a large visual redesign with a screenshot-edit loop; B is backend and config work.
+- Context summaries happen at the same rate in both (about 2.8 per 100 turns), so the drop from 11 to 3 is about session length, not the map.
+- Navigation per edit is higher in B (7.5 vs 4.8), because the config reorg moved and deleted files with shell commands, which don't count as edits. Not a fair metric across these two tasks; left out of the post.
+- Navigation before the first edit, per request: A = 18, 7, 6, 17; B = 3, 11, 8, 6, 3. Medians 12 vs 6, but the samples are tiny and the tasks differ. Left out of the post.
+
+### Part 2: optional controlled replay (for a headline number)
+
+Replay one request from session B at the commit it started from, in a fresh Bob session, twice:
+once as-is and once with every `AGENTS.md` except the root deleted
+(`find . -name AGENTS.md -not -path ./AGENTS.md -delete`). The auth simplification
+(the first request in session B) is self-contained and a good candidate. Export both
+conversations and run the stats script on them.
 
 ### Part 3: what to capture from Orchestrate
 

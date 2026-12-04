@@ -1,15 +1,15 @@
 ---
 title: "A card catalogue for your codebase"
 date: TBD
-description: "Coding agents spend most of their calls finding where to make a change. Small per-folder AGENTS.md files that map what lives where cut that search down. Here's the template and the numbers."
+description: "Coding agents spend most of their calls finding where to make a change. Small per-folder AGENTS.md files that map what lives where cut that search down. Here's the template, and what two real IBM Bob sessions showed."
 tags: [agentic-ai, context, developer-tools, architecture]
 featured: false
 readTime: 9
 ---
 
-<!-- DRAFT. [DATA] marks where measurements go. Fill in after running the experiment (see README.md). -->
+<!-- DRAFT. Stats are from two IBM Bob sessions (see README.md). [DATA] marks the optional controlled replay. -->
 
-In [part 1](/writing/2026-12-03-how-i-help-my-llms-navigate-the-library) I described watching a coding agent make fifty-something read calls in a large codebase before it made a single edit. This post is about what I did about it, and what it changed.
+In [part 1](/writing/2026-12-03-how-i-help-my-llms-navigate-the-library) I described watching a coding agent (IBM Bob, in my case) make fifty-something read calls in a large codebase before it made a single edit. This post is about what I did about it, and what it changed.
 
 The repo is a Node.js/TypeScript project I've been working in lately: 100k+ lines across a backend server, a CLI, load engines, a persistence layer and a few test suites. Big enough that nobody, human or model, holds all of it in their head. Small enough that it's a normal, real-world codebase, not a monorepo stress test.
 
@@ -102,39 +102,36 @@ The agent that benefits from the map maintains it. Because the update happens wh
 
 ---
 
-## The experiment
+## What the transcripts show
 
-I don't use a single agent for this work. My setup in Claude Code is a small pipeline: Opus plans the change, hands the implementation to Sonnet or Haiku depending on how big it is, and then Opus comes back to review and close it out. That matters here, because every stage of the pipeline starts cold and every stage has to find its way around the repo. The planner reads to understand the change, the implementer reads to find where to make it, and the reviewer reads to check it. Without a map, the same exploration happens three times.
+I use IBM Bob for most of my work in this repo, and Bob keeps a full transcript of every session: every model turn and every tool call. So instead of a lab experiment, I went back to two real sessions from either side of the change:
 
-It also means the map helps the cheaper models most. Opus can usually recover from a wrong turn. Haiku is fast and cheap precisely because it does less of that, so the quality of where it starts matters more.
+- **Session A, root `AGENTS.md` only.** A redesign of the web UI onto IBM's Carbon design system, followed by a handful of fixes when the next test run failed. 8 requests from me.
+- **Session B, with the per-folder files.** Simplifying authentication across the runner and the cloud workers, then reorganizing the configs folder, then redeploying. 12 requests from me.
 
-- **Repo:** anonymized Node.js/TypeScript project, 100k+ lines. [DATA: file count, number of AGENTS.md files]
-- **Agent:** Claude Code. Opus plans and reviews; Sonnet or Haiku implements, depending on the size of the change.
-- **Baseline:** a single root `AGENTS.md` (the one the repo already had).
-- **Guided:** the same root file plus per-folder `AGENTS.md` files as above.
-- **Tasks:** [DATA: 2 single fixes and 2 larger features from my real backlog, each run on both setups]
-- **Runs:** [DATA: 3 runs per task per setup, each in a fresh session]
+I want to be upfront about what that comparison is. These are two different pieces of work, and the first one is bigger: a visual redesign means many rounds of editing a page, taking a screenshot and editing again, and Bob drove a browser 142 times in that session. So the raw totals mostly measure the size of the task. They're in the table for completeness, but they're not the result.
 
-For every run I counted LLM turns, tool calls (split into reads and searches, edits and shell commands), tokens, and the time from prompt to finished change, both for the whole pipeline and for each model in it. I also checked whether the change was correct: tests pass, and I'd merge it.
+| | Session A: root only | Session B: per-folder |
+|---|---|---|
+| My requests | 8 | 12 |
+| Model turns | 389 | 103 |
+| Tool calls | 566 | 126 |
+| Navigation calls (reads, searches, listings) | 289 | 82 |
+| Browser actions | 142 | 0 |
+| File reads | 144 reads of 41 files | 23 reads of 17 files |
+| **Reads per file** | **3.5** | **1.4** |
+| **Most-read file** | **22 times** | **3 times** |
+| Times the context filled and was summarized | 11 | 3 |
 
----
+The rows that do compare like with like are about how the agent moved around, not how much work it did.
 
-## Results
+**It stopped re-reading.** In session A, Bob read 41 files 144 times; one page component was opened 22 times. Some of that is natural, since you re-read a file you're actively redesigning. But a lot of it follows the context resets: every time the conversation filled up and was summarized (11 times), the agent lost what it had read and went back to the files to find its place again. In session B it read 17 files 23 times, and the most it opened any single file was 3.
 
-[DATA: table, medians across runs]
+**It found its way by the map instead of by reading.** When the context was summarized in session B, the summary Bob wrote for itself said things like "find it via `runner/src/AGENTS.md`." The map survived the reset even when the file contents didn't, so picking the thread back up cost a lookup, not a re-read.
 
-| Task | Setup | LLM turns | Read / search calls | Tokens | Time | Correct |
-|---|---|---|---|---|---|---|
-| Single fix | Root only | | | | | |
-| Single fix | Per-folder | | | | | |
-| Large feature | Root only | | | | | |
-| Large feature | Per-folder | | | | | |
+[DATA: optional controlled replay — see below]
 
-[DATA: same comparison split by stage — planner (Opus), implementer (Sonnet/Haiku), reviewer (Opus). Where did the reads drop most?]
-
-[DATA: headline — e.g. "Read calls on the large features dropped from ~5X to ~Y."]
-
-[DATA: anything surprising, e.g. a run where the agent ignored the map, or a task where the difference was negligible.]
+What these two sessions don't give me is a clean "X% fewer calls" number, because the tasks differ. For that you'd run the same request twice from the same commit, once with the folder files and once without. [If the replay is done, report it here: turns, navigation calls and time for the same task in both setups.]
 
 ---
 
