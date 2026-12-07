@@ -63,7 +63,7 @@ Either way, the model does the part it's good at, reasoning over the right mater
 
 This is the first of three posts. The next two show this with real numbers.
 
-- **Part 2: Codebase navigation** *(coming soon).* A 100k+ line Node.js/TypeScript repo, a single root `AGENTS.md` versus small per-folder `AGENTS.md` files that map what lives where, and what that does to the number of calls it takes to land a change.
+- **[Part 2: Codebase navigation](/writing/2026-12-07-a-card-catalogue-for-your-codebase).** A 100k+ line Node.js/TypeScript repo, a single root `AGENTS.md` versus small per-folder `AGENTS.md` files that map what lives where, and what that does to the number of calls it takes to land a change.
 - **Part 3: Knowledge base navigation** *(coming soon).* An F1 race-debrief agent in watsonx Orchestrate backed by AstraDB, letting the LLM figure out its own lookups versus giving it tools that already know the address, measured with Orchestrate's evaluation framework.
 
 ---

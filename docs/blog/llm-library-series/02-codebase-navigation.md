@@ -1,13 +1,11 @@
 ---
 title: "A card catalogue for your codebase"
-date: TBD
+date: 2026-12-07
 description: "Coding agents spend most of their calls finding where to make a change. Small per-folder AGENTS.md files that map what lives where cut that search down. Here's the template, and what two real IBM Bob sessions showed."
 tags: [agentic-ai, context, developer-tools, architecture]
 featured: false
-readTime: 9
+readTime: 8
 ---
-
-<!-- DRAFT. Stats are from two IBM Bob sessions (see README.md). -->
 
 In [part 1](/writing/2026-12-03-how-i-help-my-llms-navigate-the-library) I described watching a coding agent (IBM Bob, in my case) make fifty-something read calls in a large codebase before it made a single edit. This post is about what I did about it, and what it changed.
 
@@ -139,4 +137,4 @@ In the library from part 1, the root `AGENTS.md` is the sign in the lobby that s
 
 I'm still testing this. Two sessions is a starting point, not a verdict, and I'm going to keep measuring as I go: running the same change with and without the maps, trying it on other repos, and finding out where the maps stop paying for themselves. If the numbers move, I'll update this post. And if you try it on your own codebase, I'd like to hear what you see.
 
-Next, in [part 3](/writing/TBD-part-3-slug), the same idea applied to an agent that isn't reading files at all, but querying a database.
+Next, in part 3 *(coming soon)*, the same idea applied to an agent that isn't reading files at all, but querying a database.
